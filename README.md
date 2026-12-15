@@ -1,19 +1,22 @@
-# FORGE — Engineering Shorts Studio (English)
+# ShortsMaking — Engineering Shorts Studio (English)
 
-Pick an engineering field, or type your own topic. FORGE writes a 5-act English
-script and builds a 55-second, 9:16, 1080×1920 3D short with narration,
+Pick an engineering field, or type your own topic. The studio writes a 5-act
+English script and builds a 55-second, 9:16, 1080×1920 3D short with narration,
 captions and a one-click MP4 download. Everything renders in the browser.
 
 **No login. No payments. No credits.** Open the page and press make.
 
-This is the English twin of the Korean studio. Both projects share the same
-code. Only `src/lib/language.ts` and `src/lib/language.en.ts` differ.
+This repository is the English twin of the Korean studio
+(`paddockapp-hub/tech-video-ai1`). Both projects hold the same code. Only the
+language layer differs: `src/lib/language.ts` selects the module, and
+`src/lib/language.en.ts` holds every English word plus the English script
+writer. The Korean module (`language.ko.ts`) is not in this repository.
 
 ## Run
 
 ```bash
 npm install
-cp .env.example .env   # fill in what you have
+cp .env.example .env   # optional, see below
 npm run dev
 ```
 
@@ -33,11 +36,18 @@ npm run preview     # serve dist/ with the /api/tts bridge
 | Feature | Needs | Without it |
 | --- | --- | --- |
 | 3D stage, captions, MP4 export | nothing | — |
-| NVIDIA narration | `NVIDIA_API_KEY` (server side) | browser speech voice |
+| Script writing | nothing | — (English template writer) |
+| NVIDIA narration | narration bridge with `NVIDIA_API_KEY` (server side) | browser speech voice |
 | Episode library | nothing | — (stored in this browser) |
 
-The AI Korean script function of the Korean studio is not used here. This build
-writes scripts with the English template writer.
+Script writing uses the English template writer only. The Korean AI script API
+used by the Korean studio is not called here, so the output is always English.
+
+Narration tries the site's own `/api/tts` first, then the Supabase `tts-proxy`
+when configured, then the public narration endpoint of the Korean studio. The
+line language picks the voice: English lines use the English Magpie voice.
+Every bridge may fail; then the browser voice speaks, or the episode plays music
+and captions only.
 
 ## Language split
 
@@ -54,7 +64,11 @@ the written acts, and point `language.ts` at the new file. No other file changes
 Vercel serves this as-is: `vercel.json` sets the Vite build, the `dist` output
 and the `api/tts.ts` narration function. Add `NVIDIA_API_KEY` in
 Project → Settings → Environment Variables. Without it narration falls back to
-the browser voice and video export still works.
+the browser voice (or the public narration endpoint) and video export still
+works.
+
+Any static host also works (GitHub Pages, Netlify, S3). Narration then has no
+local `/api/tts`, so it uses the next bridge or the browser voice.
 
 ## Notes
 
