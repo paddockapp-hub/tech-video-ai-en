@@ -8,6 +8,7 @@ import {
 } from './generator';
 import type { Copy, CreateScriptOptions, CreateScriptResult } from './copy';
 import type { FieldId } from './scriptPlan';
+import { pickTopicFromBank } from './topicEngine';
 import type { EpisodeScript, Scene } from './types';
 
 /** Topic pool the studio draws from. */
@@ -352,6 +353,98 @@ export function generateScript(topic: string): EpisodeScript {
   return { topic, title, hook: scenes[0].title, part5: scenes[4].title, motif, mode: 'story', scenes };
 }
 
+/** Curated English topic bank: real parts, tests and incidents. */
+export const TOPIC_BANK: Record<FieldId, string[]> = {
+  any: [
+    'Why airplane windows are round',
+    'Why the Tacoma Narrows Bridge collapsed',
+    'How the F1 Halo survives 12 tons of force',
+    'Why manhole covers are round',
+    'How Shinkansen trains defeated sonic booms',
+    'Why turbofan blades hit a vibration limit',
+    'Why steam turbine blades fatigue',
+    'Why welded joints crack under cyclic load',
+    'Why silicon dies crack under thermal cycling',
+    'How a rocket nozzle survives re-entry heat',
+    'Why wind turbine blades fatigue at the root',
+    'Why suspension bridges sway in wind',
+    'How a jet engine fan survives a bird strike',
+    'Why brake discs crack at 800°C',
+  ],
+  mech: [
+    'Turbo coupe engine mounts under boost',
+    'V8 supercharger belt slip at 700 hp',
+    'Brake disc thermal cracking at 800°C',
+    'Clutch plate slip under 650 lb-ft',
+    'Driveshaft resonance at highway speed',
+    'Gear tooth contact fatigue in a 6-speed',
+    'Suspension arm fatigue on a rally car',
+    'Half-shaft twist under launch torque',
+    'Caliper piston seizure after hard laps',
+    'Timing chain stretch at 200,000 miles',
+  ],
+  aero: [
+    'Why airplane windows are round',
+    'Why the Comet windows cracked',
+    'Jet engine fan blade bird strike',
+    'Fuselage rivet fatigue at 40,000 cycles',
+    'How the F1 Halo survives 12 tons of force',
+    'Spacecraft heat shield tile cracking',
+    'Rocket nozzle cooling channel burnout',
+    'Landing gear shock load on every touchdown',
+    'Propeller blade vibration fatigue',
+    'Cabin pressure cycles on a short-haul jet',
+  ],
+  civil: [
+    'Why the Tacoma Narrows Bridge collapsed',
+    'Why suspension bridges sway in wind',
+    'Truss bridge gusset plate fatigue',
+    'Why curved dams resist water pressure',
+    'Tunnel lining cracks under water pressure',
+    'Dam spillway cavitation damage',
+    'Earthquake load path in a shear wall',
+    'Offshore pier corrosion from salt spray',
+    'High-rise sway under wind load',
+    'Bridge bearing displacement in a quake',
+  ],
+  energy: [
+    'Steam turbine blade fatigue',
+    'Gas turbine combustor thermal cracking',
+    'Reactor coolant pipe thermal fatigue',
+    'Wind turbine blade root fatigue',
+    'Generator rotor vibration unbalance',
+    'Boiler tube creep at 600°C',
+    'Why cooling towers buckle in wind',
+    'Pressure surge in a steam valve',
+    'Transformer winding force under short circuit',
+    'Turbine casing thermal distortion',
+  ],
+  mfg: [
+    'Why welded joints crack under cyclic load',
+    'Crankshaft fatigue after 10 million cycles',
+    'Why composite panels delaminate',
+    'Why cast aluminum parts get porosity',
+    'Bolted flange loosening under vibration',
+    'Mold cooling channel thermal cracking',
+    'Weld residual stress and distortion',
+    'Carbon fiber shaft torsional failure',
+    'Press die impact fatigue after 1 million hits',
+    'Surface decarburization cracking on heat-treated steel',
+  ],
+  semi: [
+    'Why silicon dies crack under thermal cycling',
+    'Why solder joints crack under thermal cycling',
+    'Why silicon dies warp at reflow',
+    'Chip heat sink contact resistance',
+    'Why mold compound delaminates',
+    'Circuit board via thermal fatigue',
+    'Why packages need underfill',
+    'Thermal stress in a 2.5D chip stack',
+    'Bond wire open circuit after thermal cycling',
+    'Ceramic capacitor cracking under board flex',
+  ],
+};
+
 export const SAMPLE_TOPICS = [
   'Why airplane windows are round',
   'Why the Tacoma Narrows Bridge collapsed',
@@ -398,6 +491,7 @@ export const UI: Copy = {
   storyboard: 'STORYBOARD',
   storyActs: (acts) => `55s · ${acts} acts`,
   narration: 'NARRATION',
+  caption: 'CAPTION',
   play: 'Play',
   pause: 'Pause',
   restart: 'Restart',
@@ -447,10 +541,16 @@ export const TOPIC_POOL: string[] = (() => {
 
 /** One entry point every caller uses, whatever the language. */
 export async function createScript(opts: CreateScriptOptions): Promise<CreateScriptResult> {
-  const topic = opts.topic ?? FIELD_SEED[opts.field] ?? SAMPLE_TOPICS[0];
+  const typed = opts.topic?.trim();
+  const recent = [...(opts.recent ?? []), ...(opts.seed ? [opts.seed] : [])];
+  const topic =
+    typed ||
+    pickTopicFromBank(TOPIC_BANK, opts.field, { avoid: recent }) ||
+    FIELD_SEED[opts.field] ||
+    SAMPLE_TOPICS[0];
   return {
     script: generateScript(topic),
-    source: opts.topic ? UI.sourceTopic : UI.sourceTemplate,
+    source: typed ? UI.sourceTopic : UI.sourceTemplate,
   };
 }
 
