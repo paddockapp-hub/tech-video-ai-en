@@ -61,6 +61,9 @@ the written acts, and point `language.ts` at the new file. No other file changes
 
 ## Deploy
 
+Live site: https://paddockapp-hub.github.io/tech-video-ai-en/
+(static build with `--base=/tech-video-ai-en/` on the `gh-pages` branch).
+
 Vercel serves this as-is: `vercel.json` sets the Vite build, the `dist` output
 and the `api/tts.ts` narration function. Add `NVIDIA_API_KEY` in
 Project → Settings → Environment Variables. Without it narration falls back to
